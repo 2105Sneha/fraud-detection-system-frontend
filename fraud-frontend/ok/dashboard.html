@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fraud Detection Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dashboard.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #060a0f;
+    --surface:  #0d1520;
+    --border:   #1a2e45;
+    --accent:   #00e5ff;
+    --accent2:  #ff3c6e;
+    --accent3:  #00ff88;
+    --text:     #1274d5;
+    --muted:    #4a6275;
+    --glow:     0 0 18px rgba(0,229,255,0.35);
+    --font-head:'Rajdhani', sans-serif;
+    --font-mono:'Share Tech Mono', monospace;
+  }
+
+  html, body {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-head);
+    overflow-x: hidden;
+  }
+
+  /* grid background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    width: 700px; height: 700px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,60,110,0.05) 0%, transparent 70%);
+    bottom: -300px; left: -200px;
+    animation: blob 10s ease-in-out infinite alternate;
+    pointer-events: none; z-index: 0;
+  }
+
+  @keyframes blob { to { transform: translate(60px, -80px) scale(1.15); } }
+
+  /* ── NAVBAR ── */
+  .navbar {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; gap: 6px;
+    padding: 14px 32px;
+    background: rgba(6,10,15,0.88);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+  }
+
+  .navbar::before {
+    content: '⬡';
+    font-size: 20px; color: var(--accent);
+    margin-right: auto;
+    text-shadow: var(--glow);
+    animation: spin 6s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .navbar button {
+    font-family: var(--font-mono);
+    font-size: 13px; letter-spacing: 0.08em;
+    padding: 8px 20px;
+    border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    cursor: pointer; border-radius: 3px;
+    transition: all .2s;
+  }
+
+  .navbar button:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    box-shadow: var(--glow);
+  }
+
+  /* ── PAGE WRAPPER ── */
+  .page {
+    position: relative; z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+    animation: fadeUp .6s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── TITLE ── */
+  .title-area { margin-bottom: 40px; }
+
+  .title-label {
+    font-family: var(--font-mono);
+    font-size: 11px; letter-spacing: 0.2em;
+    color: var(--accent); text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .title-label::before {
+    content: '';
+    display: inline-block; width: 24px; height: 1px;
+    background: var(--accent); box-shadow: var(--glow);
+  }
+
+  .title {
+    font-family: var(--font-head);
+    font-size: clamp(26px, 4vw, 40px);
+    font-weight: 700; letter-spacing: 0.02em;
+    color: #e12525; margin-bottom: 6px;
+  }
+
+  .title span { color: var(--accent); text-shadow: var(--glow); }
+
+  .subtitle {
+    font-family: var(--font-mono);
+    font-size: 12px; color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── STAT CARDS ── */
+  .dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px 28px;
+    position: relative; overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+  }
+
+  /* top accent line per card type */
+  .card.total::before  { background: var(--accent); }
+  .card.fraud::before  { background: var(--accent2); }
+  .card.normal::before { background: var(--accent3); }
+
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  /* decorative corner */
+  .card::after {
+    content: '';
+    position: absolute; bottom: 12px; right: 16px;
+    font-family: var(--font-mono);
+    font-size: 36px; opacity: 0.06; color: #fff;
+  }
+
+  .card.total::after  { content: '#'; }
+  .card.fraud::after  { content: '!'; }
+  .card.normal::after { content: '✓'; }
+
+  .card h2 {
+    font-family: var(--font-mono);
+    font-size: 10px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .card p {
+    font-family: var(--font-head);
+    font-size: 48px; font-weight: 700;
+    line-height: 1; letter-spacing: -1px;
+  }
+
+  .card.total  p { color: var(--accent);  text-shadow: 0 0 24px rgba(0,229,255,0.4); }
+  .card.fraud  p { color: var(--accent2); text-shadow: 0 0 24px rgba(255,60,110,0.4); }
+  .card.normal p { color: var(--accent3); text-shadow: 0 0 24px rgba(0,255,136,0.4); }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .section-header h3 {
+    font-family: var(--font-mono);
+    font-size: 11px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--muted);
+  }
+
+  .section-header .line {
+    flex: 1; height: 1px;
+    background: var(--border);
+  }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .table-wrap::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  table {
+    width: 100%; border-collapse: collapse;
+    border: none;
+  }
+
+  thead tr {
+    background: rgba(0,229,255,0.04);
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    font-family: var(--font-mono);
+    font-size: 10px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--muted);
+    padding: 14px 20px; text-align: left;
+    border: none;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(26,46,69,0.6);
+    transition: background .15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(0,229,255,0.03); }
+
+  td {
+    font-family: var(--font-mono);
+    font-size: 13px; color: var(--text);
+    padding: 14px 20px; border: none;
+  }
+
+  /* Status cell styling — your JS likely sets text "Fraud" / "Normal" */
+  td:last-child { font-weight: 700; letter-spacing: 0.05em; }
+
+  /* You can target these with JS by adding a class to the row or td */
+  tbody tr.fraud-row  td:last-child { color: var(--accent2); }
+  tbody tr.normal-row td:last-child { color: var(--accent3); }
+
+  /* fallback text match */
+  td[data-status="Fraud"]  { color: var(--accent2); }
+  td[data-status="Normal"] { color: var(--accent3); }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    padding: 48px; text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12px; color: var(--muted);
+    letter-spacing: 0.1em;
+    display: none;
+  }
+
+  #transactionTable:empty + .empty-state { display: block; }
+</style>
+</head>
+
+<body>
+
+<!-- Navigation Bar — original logic preserved -->
+<div class="navbar">
+  <button onclick="goToHome()">Transaction Page</button>
+  <button onclick="goToDashboard()">Dashboard</button>
+</div>
+
+<div class="page">
+
+  <!-- Title -->
+  <div class="title-area">
+    <div class="title-label">Analytics Overview</div>
+    <h1 class="title">Fraud Detection <span>Dashboard</span></h1>
+    <p class="subtitle">// REAL-TIME TRANSACTION MONITORING</p>
+  </div>
+
+  <!-- Stat Cards — original IDs preserved -->
+  <div class="dashboard">
+    <div class="card total">
+      <h2>Total Transactions</h2>
+      <p id="total">0</p>
+    </div>
+    <div class="card fraud">
+      <h2>Fraud Transactions</h2>
+      <p id="fraud">0</p>
+    </div>
+    <div class="card normal">
+      <h2>Normal Transactions</h2>
+      <p id="normal">0</p>
+    </div>
+  </div>
+
+  <!-- Transaction Table -->
+  <div class="section-header">
+    <h3>Transaction Log</h3>
+    <div class="line"></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Amount</th>
+          <th>Location</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="transactionTable"></tbody>
+    </table>
+    <div class="empty-state">NO TRANSACTIONS RECORDED YET</div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="dashboard.js"></script>
+
+<script>
+function goToHome(){
+  window.location.href = "../index.html";
+}
+function goToDashboard(){
+  window.location.href = "dashboard.html";
+}
+</script>
+
+</body>
+</html>
